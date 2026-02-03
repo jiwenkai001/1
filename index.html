@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>简单计算器</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px;
+      }
+
+      .calculator {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 20px 40px rgba(17, 24, 39, 0.12);
+        width: min(420px, 100%);
+        padding: 24px;
+      }
+
+      .calculator h1 {
+        margin: 0 0 20px;
+        font-size: 24px;
+        color: #111827;
+      }
+
+      .display {
+        background: #f3f4f6;
+        border-radius: 12px;
+        padding: 16px;
+        font-size: 20px;
+        min-height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        color: #1f2937;
+        word-break: break-all;
+      }
+
+      .inputs {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin: 20px 0;
+      }
+
+      label {
+        font-size: 14px;
+        color: #6b7280;
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid #d1d5db;
+        padding: 10px 12px;
+        font-size: 16px;
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 16px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .primary {
+        background: #6366f1;
+        color: #fff;
+      }
+
+      .secondary {
+        background: #e5e7eb;
+        color: #111827;
+      }
+
+      .history {
+        margin-top: 20px;
+        background: #f9fafb;
+        border-radius: 12px;
+        padding: 16px;
+      }
+
+      .history h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+        color: #374151;
+      }
+
+      .history ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .history li {
+        font-size: 14px;
+        color: #4b5563;
+        padding: 6px 0;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .history li:last-child {
+        border-bottom: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="calculator">
+      <h1>简单计算器</h1>
+      <div class="display" id="display">请输入数字并选择运算符</div>
+      <div class="inputs">
+        <div>
+          <label for="first-number">数字 A</label>
+          <input type="number" id="first-number" placeholder="例如 12.5" />
+        </div>
+        <div>
+          <label for="second-number">数字 B</label>
+          <input type="number" id="second-number" placeholder="例如 3" />
+        </div>
+        <div>
+          <label for="operation">运算符</label>
+          <select id="operation">
+            <option value="add">加法 (+)</option>
+            <option value="subtract">减法 (-)</option>
+            <option value="multiply">乘法 (×)</option>
+            <option value="divide">除法 (÷)</option>
+            <option value="power">乘方 (^)</option>
+          </select>
+        </div>
+        <div>
+          <label for="precision">结果保留小数</label>
+          <select id="precision">
+            <option value="0">0 位</option>
+            <option value="2" selected>2 位</option>
+            <option value="4">4 位</option>
+            <option value="6">6 位</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="calculate">计算</button>
+        <button class="secondary" id="reset">重置</button>
+      </div>
+      <section class="history">
+        <h2>最近计算</h2>
+        <ul id="history"></ul>
+      </section>
+    </main>
+
+    <script>
+      const display = document.getElementById("display");
+      const firstNumberInput = document.getElementById("first-number");
+      const secondNumberInput = document.getElementById("second-number");
+      const operationSelect = document.getElementById("operation");
+      const precisionSelect = document.getElementById("precision");
+      const historyList = document.getElementById("history");
+      const calculateButton = document.getElementById("calculate");
+      const resetButton = document.getElementById("reset");
+
+      const historyItems = [];
+
+      const formatNumber = (value, precision) => {
+        if (Number.isNaN(value)) {
+          return "结果无效";
+        }
+        return new Intl.NumberFormat("zh-CN", {
+          minimumFractionDigits: precision,
+          maximumFractionDigits: precision,
+        }).format(value);
+      };
+
+      const getOperatorSymbol = (operation) => {
+        const symbols = {
+          add: "+",
+          subtract: "-",
+          multiply: "×",
+          divide: "÷",
+          power: "^",
+        };
+        return symbols[operation] ?? "?";
+      };
+
+      const calculate = () => {
+        const firstNumber = Number(firstNumberInput.value);
+        const secondNumber = Number(secondNumberInput.value);
+        const operation = operationSelect.value;
+        const precision = Number(precisionSelect.value);
+
+        if (!firstNumberInput.value || !secondNumberInput.value) {
+          display.textContent = "请先输入两个数字";
+          return;
+        }
+
+        if (operation === "divide" && secondNumber === 0) {
+          display.textContent = "除数不能为 0";
+          return;
+        }
+
+        let result;
+        switch (operation) {
+          case "add":
+            result = firstNumber + secondNumber;
+            break;
+          case "subtract":
+            result = firstNumber - secondNumber;
+            break;
+          case "multiply":
+            result = firstNumber * secondNumber;
+            break;
+          case "divide":
+            result = firstNumber / secondNumber;
+            break;
+          case "power":
+            result = Math.pow(firstNumber, secondNumber);
+            break;
+          default:
+            result = NaN;
+        }
+
+        const formatted = formatNumber(result, precision);
+        display.textContent = formatted;
+
+        const expression = `${firstNumber} ${getOperatorSymbol(operation)} ${secondNumber} = ${formatted}`;
+        historyItems.unshift(expression);
+        if (historyItems.length > 5) {
+          historyItems.pop();
+        }
+
+        historyList.innerHTML = "";
+        historyItems.forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = item;
+          historyList.appendChild(li);
+        });
+      };
+
+      const reset = () => {
+        firstNumberInput.value = "";
+        secondNumberInput.value = "";
+        operationSelect.value = "add";
+        precisionSelect.value = "2";
+        display.textContent = "请输入数字并选择运算符";
+        historyItems.length = 0;
+        historyList.innerHTML = "";
+      };
+
+      calculateButton.addEventListener("click", calculate);
+      resetButton.addEventListener("click", reset);
+    </script>
+  </body>
+</html>
